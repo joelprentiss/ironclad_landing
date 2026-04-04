@@ -194,6 +194,29 @@ function toRgba(color, alpha, fallback) {
   return fallback;
 }
 
+function getContrastTextColor(backgroundColor, darkText = "#081018", lightText = "#f8fafc") {
+  if (typeof backgroundColor !== "string") return lightText;
+
+  const hex = backgroundColor.trim().replace("#", "");
+  const normalized =
+    /^[0-9A-Fa-f]{3}$/.test(hex)
+      ? hex
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : hex;
+
+  if (!/^[0-9A-Fa-f]{6}$/.test(normalized)) return lightText;
+
+  const intValue = Number.parseInt(normalized, 16);
+  const r = (intValue >> 16) & 255;
+  const g = (intValue >> 8) & 255;
+  const b = intValue & 255;
+  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
+  return brightness >= 165 ? darkText : lightText;
+}
+
 function SectionHeading({ eyebrow, title, description, align = "left", eyebrowStyle }) {
   return (
     <div className={align === "center" ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
@@ -239,11 +262,14 @@ export default function IroncladOpsLandingPage() {
     fontFamily: brand.fontFamily,
   };
 
-  const steelLine = toRgba(brand.secondary, 0.14, "rgba(226, 232, 240, 0.14)");
-  const brandGlow = toRgba(brand.primary, 0.44, "rgba(29, 77, 120, 0.44)");
-  const brandGlowSoft = toRgba(brand.primary, 0.28, "rgba(29, 77, 120, 0.28)");
-  const accentGlow = toRgba(brand.accent, 0.26, "rgba(240, 140, 36, 0.26)");
+  const steelLine = toRgba(brand.secondary, 0.08, "rgba(226, 232, 240, 0.08)");
+  const brandGlow = toRgba(brand.primary, 0.28, "rgba(29, 77, 120, 0.28)");
+  const brandGlowSoft = toRgba(brand.primary, 0.18, "rgba(29, 77, 120, 0.18)");
+  const accentGlow = toRgba(brand.accent, 0.14, "rgba(240, 140, 36, 0.14)");
   const accentBorder = toRgba(brand.accent, 0.58, "rgba(240, 140, 36, 0.58)");
+  const primaryButtonText = getContrastTextColor(brand.accent);
+  const primaryButtonShadow = toRgba(brand.accent, 0.28, "rgba(240, 140, 36, 0.28)");
+  const secondaryButtonSurface = "rgba(7, 10, 15, 0.45)";
 
   const scrollToSection = (target) => {
     const section = document.getElementById(target);
@@ -266,21 +292,21 @@ export default function IroncladOpsLandingPage() {
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage: [
-              `radial-gradient(circle at top left, ${brandGlow}, transparent 34%)`,
-              `radial-gradient(circle at 85% 12%, ${accentGlow}, transparent 26%)`,
-              "linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(9, 13, 18, 1))",
+              `radial-gradient(circle at top left, ${brandGlow}, transparent 30%)`,
+              `radial-gradient(circle at 85% 12%, ${accentGlow}, transparent 20%)`,
+              "linear-gradient(180deg, rgba(12, 18, 26, 0.72), rgba(9, 13, 18, 1))",
             ].join(", "),
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-30"
+          className="pointer-events-none absolute inset-0 opacity-15"
           style={{
             backgroundImage: `
               linear-gradient(${steelLine} 1px, transparent 1px),
               linear-gradient(90deg, ${steelLine} 1px, transparent 1px)
             `,
-            backgroundSize: "72px 72px",
+            backgroundSize: "88px 88px",
             maskImage: "linear-gradient(180deg, rgba(0,0,0,0.9), transparent 85%)",
           }}
         />
@@ -319,7 +345,7 @@ export default function IroncladOpsLandingPage() {
                   key={item.target}
                   type="button"
                   onClick={() => scrollToSection(item.target)}
-                  className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-200 transition hover:text-white"
+                  className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-100 transition hover:text-white focus-visible:outline-none focus-visible:text-white"
                 >
                   {item.label}
                 </button>
@@ -330,7 +356,7 @@ export default function IroncladOpsLandingPage() {
               <button
                 type="button"
                 onClick={() => scrollToSection("problems")}
-                className="rounded-full border border-white/12 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-200 transition hover:border-white/30 hover:bg-white/5"
+                className="rounded-full border border-white/18 bg-black/25 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-slate-50 transition hover:border-white/32 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 Learn What We Fix
               </button>
@@ -338,8 +364,12 @@ export default function IroncladOpsLandingPage() {
                 href={calendlyHref}
                 target={hasCalendlyLink ? "_blank" : undefined}
                 rel={hasCalendlyLink ? "noreferrer" : undefined}
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-black uppercase tracking-[0.22em] text-slate-950 transition hover:-translate-y-0.5"
-                style={{ backgroundColor: brand.secondary }}
+                className="inline-flex items-center gap-2 rounded-full border border-transparent px-5 py-2.5 text-xs font-black uppercase tracking-[0.22em] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                style={{
+                  backgroundColor: brand.accent,
+                  color: primaryButtonText,
+                  boxShadow: `0 14px 32px ${primaryButtonShadow}`,
+                }}
               >
                 Book a Strategy Call
                 <ArrowUpRightIcon />
@@ -370,7 +400,7 @@ export default function IroncladOpsLandingPage() {
                     key={item.target}
                     type="button"
                     onClick={() => scrollToSection(item.target)}
-                    className="rounded-2xl border border-white/10 px-4 py-3 text-left text-sm font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/20 hover:bg-white/5"
+                    className="rounded-2xl border border-white/14 bg-black/20 px-4 py-3 text-left text-sm font-semibold uppercase tracking-[0.2em] text-slate-50 transition hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     {item.label}
                   </button>
@@ -379,8 +409,12 @@ export default function IroncladOpsLandingPage() {
                   href={calendlyHref}
                   target={hasCalendlyLink ? "_blank" : undefined}
                   rel={hasCalendlyLink ? "noreferrer" : undefined}
-                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black uppercase tracking-[0.2em] text-slate-950"
-                  style={{ backgroundColor: brand.secondary }}
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-2xl border border-transparent px-4 py-3 text-sm font-black uppercase tracking-[0.2em] transition duration-200 hover:brightness-110 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  style={{
+                    backgroundColor: brand.accent,
+                    color: primaryButtonText,
+                    boxShadow: `0 14px 32px ${primaryButtonShadow}`,
+                  }}
                 >
                   Book a Strategy Call
                   <ArrowUpRightIcon />
@@ -390,7 +424,7 @@ export default function IroncladOpsLandingPage() {
           )}
         </header>
 
-        <main id="main-content">
+        <main id="main-content" className="relative z-10">
           <section id="hero" className="relative scroll-mt-28">
             <div className="mx-auto grid max-w-7xl gap-12 px-5 pb-20 pt-12 sm:px-6 md:pb-28 md:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:px-8 lg:pb-32 lg:pt-20">
               <div className="relative z-10 flex flex-col justify-center">
@@ -432,10 +466,11 @@ export default function IroncladOpsLandingPage() {
                     href={calendlyHref}
                     target={hasCalendlyLink ? "_blank" : undefined}
                     rel={hasCalendlyLink ? "noreferrer" : undefined}
-                    className="inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-black uppercase tracking-[0.24em] text-slate-950 transition hover:-translate-y-0.5"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent px-7 py-4 text-sm font-black uppercase tracking-[0.24em] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                     style={{
-                      backgroundColor: brand.secondary,
-                      boxShadow: `0 16px 50px ${toRgba(brand.secondary, 0.18, "rgba(217,225,234,0.18)")}`,
+                      backgroundColor: brand.accent,
+                      color: primaryButtonText,
+                      boxShadow: `0 16px 36px ${primaryButtonShadow}`,
                     }}
                   >
                     Book a Strategy Call
@@ -444,7 +479,8 @@ export default function IroncladOpsLandingPage() {
                   <button
                     type="button"
                     onClick={() => scrollToSection("problems")}
-                    className="inline-flex items-center justify-center rounded-full border border-white/12 px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-slate-200 transition hover:border-white/30 hover:bg-white/5"
+                    className="inline-flex items-center justify-center rounded-full border border-white/18 px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-white transition hover:border-white/32 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    style={{ backgroundColor: secondaryButtonSurface }}
                   >
                     Learn What We Fix
                   </button>
@@ -480,25 +516,26 @@ export default function IroncladOpsLandingPage() {
               </div>
 
               <div className="relative z-10 flex items-center">
-                <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10">
+                <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/12">
                   <div
                     className="absolute inset-0"
                     style={{
                       backgroundImage: [
-                        `linear-gradient(160deg, ${brandGlow}, rgba(7, 10, 15, 0.98) 52%)`,
-                        `radial-gradient(circle at 80% 20%, ${accentGlow}, transparent 26%)`,
+                        `linear-gradient(160deg, ${brandGlow}, rgba(7, 10, 15, 0.99) 54%)`,
+                        `radial-gradient(circle at 80% 20%, ${accentGlow}, transparent 18%)`,
                       ].join(", "),
                     }}
                   />
+                  <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/8 via-transparent to-black/18" />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 opacity-30"
+                    className="absolute inset-0 opacity-12"
                     style={{
                       backgroundImage: `
                         linear-gradient(${steelLine} 1px, transparent 1px),
                         linear-gradient(90deg, ${steelLine} 1px, transparent 1px)
                       `,
-                      backgroundSize: "44px 44px",
+                      backgroundSize: "56px 56px",
                     }}
                   />
 
@@ -522,12 +559,12 @@ export default function IroncladOpsLandingPage() {
                       {heroFlow.map((item, index) => (
                         <div
                           key={item.label}
-                          className="grid gap-3 rounded-[1.6rem] border border-white/10 bg-white/[0.03] p-5 transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.05] md:grid-cols-[72px_1fr]"
+                          className="grid gap-3 rounded-[1.6rem] border border-white/12 bg-black/28 p-5 transition duration-300 hover:-translate-y-1 hover:border-white/24 hover:bg-black/32 md:grid-cols-[72px_1fr]"
                         >
-                          <div className="text-4xl font-black text-white/35">0{index + 1}</div>
+                          <div className="text-4xl font-black text-white/22">0{index + 1}</div>
                           <div>
                             <h2 className="text-xl font-black uppercase text-white">{item.label}</h2>
-                            <p className="mt-2 text-sm leading-7 text-slate-200">{item.detail}</p>
+                            <p className="mt-2 text-sm leading-7 text-slate-100">{item.detail}</p>
                           </div>
                         </div>
                       ))}
@@ -583,16 +620,16 @@ export default function IroncladOpsLandingPage() {
                 {problems.map((problem, index) => (
                   <article
                     key={problem.title}
-                    className="group relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.05]"
+                    className="group relative overflow-hidden rounded-[1.75rem] border border-white/12 bg-black/28 p-6 transition duration-300 hover:-translate-y-1 hover:border-white/22 hover:bg-black/32"
                   >
                     <div
                       aria-hidden="true"
                       className="absolute inset-x-0 top-0 h-px opacity-0 transition duration-300 group-hover:opacity-100"
                       style={{ background: `linear-gradient(90deg, transparent, ${brand.accent}, transparent)` }}
                     />
-                    <p className="text-5xl font-black leading-none text-white/20">0{index + 1}</p>
+                    <p className="text-5xl font-black leading-none text-white/12">0{index + 1}</p>
                     <h3 className="mt-8 text-xl font-black uppercase text-white">{problem.title}</h3>
-                    <p className="mt-4 text-sm leading-7 text-slate-200">{problem.description}</p>
+                    <p className="mt-4 text-sm leading-7 text-slate-100">{problem.description}</p>
                   </article>
                 ))}
               </div>
@@ -613,20 +650,20 @@ export default function IroncladOpsLandingPage() {
                   {services.map((service) => (
                     <article
                       key={service.id}
-                      className="grid gap-5 border-b border-white/10 py-7 md:grid-cols-[72px_1fr_1fr]"
+                      className="grid gap-5 rounded-[1.5rem] border border-white/10 bg-black/22 px-5 py-7 md:grid-cols-[72px_1fr_1fr]"
                     >
                       <div className="text-sm font-black uppercase tracking-[0.24em]" style={{ color: brand.accent }}>
                         {service.id}
                       </div>
                       <div>
                         <h3 className="text-2xl font-black uppercase text-white">{service.title}</h3>
-                        <p className="mt-3 text-sm leading-7 text-slate-200">{service.description}</p>
+                        <p className="mt-3 text-sm leading-7 text-slate-100">{service.description}</p>
                       </div>
                       <div className="pl-0 md:border-l md:border-white/10 md:pl-6">
                         <p className="text-[11px] font-black uppercase tracking-[0.24em] text-slate-300">
                           Owner Outcome
                         </p>
-                        <p className="mt-3 text-sm leading-7 text-slate-200">{service.outcome}</p>
+                        <p className="mt-3 text-sm leading-7 text-slate-100">{service.outcome}</p>
                       </div>
                     </article>
                   ))}
@@ -648,7 +685,7 @@ export default function IroncladOpsLandingPage() {
                 {industries.map((industry) => (
                   <div
                     key={industry}
-                    className="rounded-[1.35rem] border border-white/10 px-5 py-5 text-sm font-black uppercase tracking-[0.18em] text-slate-100 transition hover:border-white/20 hover:bg-white/[0.04]"
+                    className="rounded-[1.35rem] border border-white/12 bg-black/22 px-5 py-5 text-sm font-black uppercase tracking-[0.18em] text-white transition hover:border-white/24 hover:bg-black/30"
                   >
                     {industry}
                   </div>
@@ -670,7 +707,7 @@ export default function IroncladOpsLandingPage() {
                 {processSteps.map((step) => (
                   <article
                     key={step.number}
-                    className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-6"
+                    className="relative overflow-hidden rounded-[1.75rem] border border-white/12 bg-black/28 p-6"
                   >
                     <div
                       aria-hidden="true"
@@ -681,7 +718,7 @@ export default function IroncladOpsLandingPage() {
                       Step {step.number}
                     </p>
                     <h3 className="mt-6 text-2xl font-black uppercase text-white">{step.title}</h3>
-                    <p className="mt-4 text-sm leading-7 text-slate-200">{step.description}</p>
+                    <p className="mt-4 text-sm leading-7 text-slate-100">{step.description}</p>
                   </article>
                 ))}
               </div>
@@ -704,10 +741,10 @@ export default function IroncladOpsLandingPage() {
                   {benefits.map((benefit, index) => (
                     <div
                       key={benefit}
-                      className="flex gap-5 rounded-[1.5rem] border border-white/10 bg-white/[0.03] px-5 py-5 transition hover:border-white/20 hover:bg-white/[0.05]"
+                      className="flex gap-5 rounded-[1.5rem] border border-white/12 bg-black/26 px-5 py-5 transition hover:border-white/22 hover:bg-black/30"
                     >
-                      <div className="text-2xl font-black leading-none text-white/40">0{index + 1}</div>
-                      <p className="text-sm leading-7 text-slate-200">{benefit}</p>
+                      <div className="text-2xl font-black leading-none text-white/18">0{index + 1}</div>
+                      <p className="text-sm leading-7 text-slate-100">{benefit}</p>
                     </div>
                   ))}
                 </div>
@@ -726,18 +763,18 @@ export default function IroncladOpsLandingPage() {
                 />
 
                 <div className="space-y-6">
-                  <div className="rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-7">
-                    <p className="text-base leading-8 text-slate-100">
+                  <div className="rounded-[1.75rem] border border-white/12 bg-black/26 p-7">
+                    <p className="text-base leading-8 text-white">
                       This work is hands-on and operator-minded. The focus is fixing real process gaps, building
                       cleaner structure, and supporting service businesses that need stronger systems behind the scenes.
                     </p>
-                    <p className="mt-5 text-base leading-8 text-slate-200">
+                    <p className="mt-5 text-base leading-8 text-slate-100">
                       It is for owners who are tired of losing momentum because lead handling is loose, follow-up is
                       inconsistent, or too much of the business still depends on them personally holding everything together.
                     </p>
                   </div>
 
-                  <div className="rounded-[1.75rem] border border-dashed p-7" style={{ borderColor: accentBorder }}>
+                  <div className="rounded-[1.75rem] border border-dashed bg-black/20 p-7" style={{ borderColor: accentBorder }}>
                     <p className="text-xs font-black uppercase tracking-[0.3em]" style={{ color: brand.accent }}>
                       Founder Story Placeholder
                     </p>
@@ -758,14 +795,15 @@ export default function IroncladOpsLandingPage() {
                 className="relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14"
                 style={{
                   backgroundImage: [
-                    `linear-gradient(145deg, ${brandGlow}, rgba(12, 18, 25, 0.96) 46%)`,
-                    `radial-gradient(circle at 85% 18%, ${accentGlow}, transparent 28%)`,
+                    `linear-gradient(145deg, ${brandGlow}, rgba(12, 18, 25, 0.98) 46%)`,
+                    `radial-gradient(circle at 85% 18%, ${accentGlow}, transparent 20%)`,
                   ].join(", "),
                 }}
               >
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/16" />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-20"
+                  className="pointer-events-none absolute inset-0 opacity-10"
                   style={{
                     backgroundImage: `
                       linear-gradient(${steelLine} 1px, transparent 1px),
@@ -794,8 +832,12 @@ export default function IroncladOpsLandingPage() {
                       href={calendlyHref}
                       target={hasCalendlyLink ? "_blank" : undefined}
                       rel={hasCalendlyLink ? "noreferrer" : undefined}
-                      className="inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-black uppercase tracking-[0.24em] text-slate-950 transition hover:-translate-y-0.5"
-                      style={{ backgroundColor: brand.secondary }}
+                      className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent px-7 py-4 text-sm font-black uppercase tracking-[0.24em] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                      style={{
+                        backgroundColor: brand.accent,
+                        color: primaryButtonText,
+                        boxShadow: `0 16px 36px ${primaryButtonShadow}`,
+                      }}
                     >
                       Book a Strategy Call
                       <ArrowUpRightIcon />
@@ -803,7 +845,8 @@ export default function IroncladOpsLandingPage() {
                     <button
                       type="button"
                       onClick={() => scrollToSection("services")}
-                      className="inline-flex items-center justify-center rounded-full border border-white/12 px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-slate-100 transition hover:border-white/30 hover:bg-white/5"
+                      className="inline-flex items-center justify-center rounded-full border border-white/18 px-7 py-4 text-sm font-semibold uppercase tracking-[0.24em] text-white transition hover:border-white/32 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      style={{ backgroundColor: secondaryButtonSurface }}
                     >
                       Learn What We Fix
                     </button>
@@ -814,7 +857,7 @@ export default function IroncladOpsLandingPage() {
           </section>
         </main>
 
-        <footer id="footer-contact" className="border-t border-white/10 py-10">
+        <footer id="footer-contact" className="relative z-10 border-t border-white/10 py-10">
           <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
             <div>
               <p className="text-sm font-black uppercase tracking-[0.28em] text-white">Ironclad Ops</p>
