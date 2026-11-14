@@ -2,7 +2,6 @@
 @import "tailwindcss";
 
 html {
-  scroll-behavior: smooth;
 }
 
 *,
@@ -13,7 +12,7 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: #090d12;
   color: #f8fafc;
   font-family: "Barlow Semi Condensed", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -42,4 +41,11 @@ img {
 ::selection {
   background: rgba(239, 243, 247, 0.22);
   color: #f8fafc;
+}
+
+/* Smooth scrolling only when the user has not asked for reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
